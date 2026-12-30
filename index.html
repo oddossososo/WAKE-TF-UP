@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10131d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Wake TF Up — synced alarm</title>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
@@ -44,6 +48,8 @@ button:disabled{opacity:.45;cursor:not-allowed}.arm{background:#55d6be;color:#07
 <input id="volume" type="range" min="0.05" max="0.4" step="0.01" value="0.28">
 <div class="row small"><span>Comfortable</span><span id="volout">28%</span></div>
 <button class="arm" id="arm">1. Arm this device / connect</button>
+<button id="install" hidden>Install WAKE TF UP</button>
+<button id="notify">Enable notifications</button>
 <button class="start" id="start" disabled>2. Start alarm on all devices</button>
 <button class="stop" id="stop" disabled>Stop alarm on all devices</button>
 <div class="status">
@@ -60,6 +66,17 @@ button:disabled{opacity:.45;cursor:not-allowed}.arm{background:#55d6be;color:#07
   const $ = id => document.getElementById(id);
   const roomInput=$('room'), armBtn=$('arm'), startBtn=$('start'), stopBtn=$('stop');
   const popup=$('alarmPopup');
+  let deferredInstall=null;
+  const installBtn=$('install'), notifyBtn=$('notify');
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;installBtn.hidden=false});
+  installBtn.addEventListener('click',async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;installBtn.hidden=true});
+  notifyBtn.addEventListener('click',async()=>{
+    if(!('Notification' in window)){status('Notifications are not supported in this browser.');return}
+    const permission=await Notification.requestPermission();
+    status(permission==='granted'?'Notifications enabled. Browser settings control their sound.': 'Notifications were not enabled.');
+    notifyBtn.textContent=permission==='granted'?'Notifications enabled':'Enable notifications';
+  });
+  if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 
   $('popupNo').addEventListener('click',()=>{popup.hidden=true;status('No alarm selected. You can set one up whenever you are ready.')});
   let peer=null, host=false, links=new Set(), audio=null, alarmTimer=null, alarmOn=false;
@@ -84,6 +101,9 @@ button:disabled{opacity:.45;cursor:not-allowed}.arm{background:#55d6be;color:#07
     if(alarmOn)return;
     if(!audio){status('Audio is unavailable. Tap Arm again to unlock audio.');return}
     alarmOn=true;
+    if('Notification' in window && Notification.permission==='granted' && document.visibilityState==='hidden'){
+      try{navigator.serviceWorker.ready.then(reg=>reg.showNotification('WAKE TF UP',{body:'Your room alarm has started.',tag:'wake-tf-up-alarm',renotify:true}))}catch{}
+    }
     const ctx=audio.ctx, osc=audio.osc, gain=audio.gain;
     const pulse=()=>{
       if(!alarmOn||ctx.state==='closed')return;
