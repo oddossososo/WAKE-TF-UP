@@ -17,6 +17,12 @@ A GitHub Pages multi-device alarm using PeerJS for peer-to-peer data connections
 4. Once connected, tap **Start alarm on all devices** from any connected device.
 5. Tap **Stop alarm on all devices** from any connected device to stop it everywhere.
 
+## Install and notifications
+
+- On supported browsers, use the browser menu's **Install app** / **Add to Home Screen** option, or the site's **Install WAKE TF UP** button when it appears.
+- Tap **Enable notifications** to request notification permission. Browser and device settings control notification sound and delivery.
+- The service worker can display push notifications if a push service is connected later, but this repository does not include a push server or scheduled background alarm service. Installing the PWA does **not** guarantee an alarm after the app/browser is closed or the device is asleep.
+
 ## Important limitations
 
 - This has no application server to host, but PeerJS uses its public signaling service to establish peer connections. A network that blocks PeerJS/WebRTC may prevent joining.
