@@ -18,9 +18,23 @@ button:disabled{opacity:.45;cursor:not-allowed}.arm{background:#55d6be;color:#07
 .status{margin-top:18px;padding:13px;background:#111725;border-radius:12px;color:#cbd4e7;font-size:14px}
 .small{font-size:12px;color:#95a2bc}.meter{height:8px;background:#30394f;border-radius:9px;overflow:hidden;margin-top:9px}.meter>i{display:block;height:100%;width:0;background:#55d6be}
 .row{display:flex;justify-content:space-between;gap:12px}.row span:last-child{font-variant-numeric:tabular-nums}
+
+.popup-backdrop{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:#050812cc;backdrop-filter:blur(7px)}
+.popup{width:min(100%,390px);padding:25px;border:1px solid #46516b;border-radius:20px;background:#1a2030;box-shadow:0 22px 70px #000b;text-align:center}
+.popup h2{margin:0 0 8px;font-size:25px}.popup p{margin:0 0 15px}
+.popup .yes{background:#55d6be;color:#071713}.popup .no{background:#30394f;color:#f7f8fc}
+.popup[hidden],.popup-backdrop[hidden]{display:none}
 </style>
 </head>
 <body>
+<div class="popup-backdrop" id="alarmPopup" role="dialog" aria-modal="true" aria-labelledby="popupTitle">
+  <div class="popup">
+    <h2 id="popupTitle">Do you want an alarm?</h2>
+    <p>Choose whether to set up your synced alarm.</p>
+    <button class="yes" id="popupYes">Yes, set up an alarm</button>
+    <button class="no" id="popupNo">No, not now</button>
+  </div>
+</div>
 <main>
 <h1>⏰ Wake TF Up</h1>
 <p>Connect your devices using the same room code. Arm each device with a tap, then start or stop the alarm from any connected device.</p>
@@ -45,6 +59,9 @@ button:disabled{opacity:.45;cursor:not-allowed}.arm{background:#55d6be;color:#07
 (() => {
   const $ = id => document.getElementById(id);
   const roomInput=$('room'), armBtn=$('arm'), startBtn=$('start'), stopBtn=$('stop');
+  const popup=$('alarmPopup');
+  $('popupYes').addEventListener('click',()=>{popup.hidden=true;armBtn.focus()});
+  $('popupNo').addEventListener('click',()=>{popup.hidden=true;status('No alarm selected. You can set one up whenever you are ready.')});
   let peer=null, host=false, links=new Set(), audio=null, alarmTimer=null, alarmOn=false;
   const cleanRoom = () => (roomInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,24)||'WAKEUP99');
   const roomId = code => 'wake-tf-up-'+code.toLowerCase();
