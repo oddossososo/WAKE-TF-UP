@@ -60,7 +60,7 @@ button:disabled{opacity:.45;cursor:not-allowed}.arm{background:#55d6be;color:#07
   const $ = id => document.getElementById(id);
   const roomInput=$('room'), armBtn=$('arm'), startBtn=$('start'), stopBtn=$('stop');
   const popup=$('alarmPopup');
-  $('popupYes').addEventListener('click',()=>{popup.hidden=true;armBtn.focus()});
+
   $('popupNo').addEventListener('click',()=>{popup.hidden=true;status('No alarm selected. You can set one up whenever you are ready.')});
   let peer=null, host=false, links=new Set(), audio=null, alarmTimer=null, alarmOn=false;
   const cleanRoom = () => (roomInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,24)||'WAKEUP99');
@@ -137,7 +137,7 @@ button:disabled{opacity:.45;cursor:not-allowed}.arm{background:#55d6be;color:#07
     });
     p.on('disconnected',()=>status('Signaling connection lost. Reconnect to control the room.'));
   }
-  armBtn.addEventListener('click',async()=>{
+  async function armDevice(){
     const code=cleanRoom();roomInput.value=code;
     const AudioContext=window.AudioContext||window.webkitAudioContext;
     if(!AudioContext){status('Web Audio is not supported in this browser.');return}
@@ -151,8 +151,11 @@ button:disabled{opacity:.45;cursor:not-allowed}.arm{background:#55d6be;color:#07
       audio={ctx,osc,gain};
       const url=new URL(location.href);url.searchParams.set('room',code);history.replaceState({},'',url);
       $('role').textContent='Connecting…';connect(code);
+      status('You opted in and armed this device. The alarm can now play here when started.');
     }catch(e){status('Could not unlock audio: '+e.message)}
-  });
+  }
+  armBtn.addEventListener('click',armDevice);
+  $('popupYes').addEventListener('click',()=>{popup.hidden=true;armDevice()});
   startBtn.addEventListener('click',()=>{if(!peer)return;send({type:'START'});startLocal();update()});
   stopBtn.addEventListener('click',()=>stopAll(true));
   $('volume').addEventListener('input',()=>{$('volout').textContent=Math.round(Number($('volume').value)*100)+'%'});
