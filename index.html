@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10131d">
+<title>Wake TF Up — synced alarm</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#10131d;color:#f7f8fc}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px}
+main{width:min(100%,520px);background:#1a2030;border:1px solid #30394f;border-radius:22px;padding:26px;box-shadow:0 18px 60px #0008}
+h1{margin:0 0 8px;font-size:clamp(25px,6vw,34px)}p{color:#b9c3d8;line-height:1.5}
+label{display:block;margin:18px 0 7px;color:#cbd4e7;font-size:13px;font-weight:700}
+input{width:100%;padding:13px;border:1px solid #414d68;border-radius:11px;background:#0f1420;color:white;font-size:16px}
+button{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;font-weight:800;cursor:pointer;margin-top:11px}
+button:disabled{opacity:.45;cursor:not-allowed}.arm{background:#55d6be;color:#071713}.start{background:#ffb938;color:#201300}.stop{background:#ff5267;color:#26060b}
+.status{margin-top:18px;padding:13px;background:#111725;border-radius:12px;color:#cbd4e7;font-size:14px}
+.small{font-size:12px;color:#95a2bc}.meter{height:8px;background:#30394f;border-radius:9px;overflow:hidden;margin-top:9px}.meter>i{display:block;height:100%;width:0;background:#55d6be}
+.row{display:flex;justify-content:space-between;gap:12px}.row span:last-child{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<main>
+<h1>⏰ Wake TF Up</h1>
+<p>Connect your devices using the same room code. Arm each device with a tap, then start or stop the alarm from any connected device.</p>
+<label for="room">Room code</label>
+<input id="room" maxlength="24" value="WAKEUP99" autocomplete="off" spellcheck="false">
+<label for="volume">Alarm volume (capped for hearing safety)</label>
+<input id="volume" type="range" min="0.05" max="0.4" step="0.01" value="0.28">
+<div class="row small"><span>Comfortable</span><span id="volout">28%</span></div>
+<button class="arm" id="arm">1. Arm this device / connect</button>
+<button class="start" id="start" disabled>2. Start alarm on all devices</button>
+<button class="stop" id="stop" disabled>Stop alarm on all devices</button>
+<div class="status">
+  <div class="row"><span>Connection</span><strong id="connection">Not connected</strong></div>
+  <div class="row"><span>Role</span><strong id="role">—</strong></div>
+  <div class="row"><span>Other devices</span><strong id="peers">0</strong></div>
+  <div class="meter"><i id="meter"></i></div>
+  <p id="message" aria-live="polite">Tap Arm on each device. Keep this page open and the device awake.</p>
+</div>
+<p class="small">Browsers may suspend audio when a tab is backgrounded, a device locks, or power-saving mode activates. Keep devices awake for best reliability. This page cannot override device volume or silent-mode settings.</p>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const roomInput=$('room'), armBtn=$('arm'), startBtn=$('start'), stopBtn=$('stop');
+  let peer=null, host=false, links=new Set(), audio=null, alarmTimer=null, alarmOn=false;
+  const cleanRoom = () => (roomInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,24)||'WAKEUP99');
+  const roomId = code => 'wake-tf-up-'+code.toLowerCase();
+  function status(msg){$('message').textContent=msg}
+  function update(){
+    $('peers').textContent=links.size;
+    $('connection').textContent=peer?'Connected':'Not connected';
+    startBtn.disabled=!peer;
+    stopBtn.disabled=!peer&&!alarmOn;
+  }
+  function send(message){for(const c of links){if(c.open){try{c.send(message)}catch{}}}}
+  function stopLocal(){
+    alarmOn=false; clearTimeout(alarmTimer); alarmTimer=null;
+    if(audio){try{audio.osc.stop()}catch{} try{audio.ctx.close()}catch{} audio=null}
+    $('meter').style.width='0%';
+    status('Alarm stopped.');
+  }
+  function stopAll(broadcast=true){if(broadcast)send({type:'STOP'});stopLocal();update()}
+  function startLocal(){
+    if(alarmOn)return;
+    if(!audio){status('Audio is unavailable. Tap Arm again to unlock audio.');return}
+    alarmOn=true;
+    const ctx=audio.ctx, osc=audio.osc, gain=audio.gain;
+    const pulse=()=>{
+      if(!alarmOn||ctx.state==='closed')return;
+      const t=ctx.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(0.015,t);
+      gain.gain.linearRampToValueAtTime(Number($('volume').value),t+0.025);
+      gain.gain.setValueAtTime(Number($('volume').value),t+0.22);
+      gain.gain.linearRampToValueAtTime(0.015,t+0.27);
+      $('meter').style.width='100%';
+      alarmTimer=setTimeout(()=>{if(alarmOn){$('meter').style.width='0%';pulse()}},650);
+    };
+    osc.frequency.setValueAtTime(880,ctx.currentTime);
+    pulse();status('Alarm running on this device.');
+  }
+  function onMessage(data){
+    if(!data||typeof data!=='object')return;
+    if(data.type==='START'){startLocal();if(host)send(data)}
+    if(data.type==='STOP'){stopAll(false);if(host)send(data)}
+  }
+  function attach(conn){
+    links.add(conn);update();
+    conn.on('data',onMessage);
+    conn.on('close',()=>{links.delete(conn);update()});
+    conn.on('error',()=>{links.delete(conn);update()});
+  }
+  function connect(code){
+    if(!window.Peer){status('PeerJS failed to load. Check your internet connection and reload.');return}
+    if(peer){try{peer.destroy()}catch{} peer=null;links.clear()}
+    const id=roomId(code);
+    status('Connecting to room '+code+'…');
+    const p=new Peer(id);
+    p.on('open',()=>{
+      peer=p;host=true;$('role').textContent='Host';
+      status('Room created. Share this page with ?room='+encodeURIComponent(code));
+      update();
+    });
+    p.on('connection',attach);
+    p.on('error',err=>{
+      if(err.type==='unavailable-id'){
+        const client=new Peer();
+        client.on('open',()=>{
+          peer=client;host=false;$('role').textContent='Client';
+          const conn=client.connect(id,{reliable:true});
+          conn.on('open',()=>{attach(conn);status('Joined room '+code+'. Ready.')});
+          conn.on('data',onMessage);
+          conn.on('close',()=>{links.delete(conn);update();status('Disconnected from host.')});
+        });
+        client.on('error',e=>status('Connection error: '+e.type));
+      }else status('Connection error: '+err.type+'. Try again in a moment.');
+    });
+    p.on('disconnected',()=>status('Signaling connection lost. Reconnect to control the room.'));
+  }
+  armBtn.addEventListener('click',async()=>{
+    const code=cleanRoom();roomInput.value=code;
+    const AudioContext=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContext){status('Web Audio is not supported in this browser.');return}
+    try{
+      if(audio)try{await audio.ctx.close()}catch{}
+      const ctx=new AudioContext();
+      await ctx.resume();
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type='square';osc.frequency.value=880;gain.gain.value=0;
+      osc.connect(gain);gain.connect(ctx.destination);osc.start();
+      audio={ctx,osc,gain};
+      const url=new URL(location.href);url.searchParams.set('room',code);history.replaceState({},'',url);
+      $('role').textContent='Connecting…';connect(code);
+    }catch(e){status('Could not unlock audio: '+e.message)}
+  });
+  startBtn.addEventListener('click',()=>{if(!peer)return;send({type:'START'});startLocal();update()});
+  stopBtn.addEventListener('click',()=>stopAll(true));
+  $('volume').addEventListener('input',()=>{$('volout').textContent=Math.round(Number($('volume').value)*100)+'%'});
+  const initial=new URLSearchParams(location.search).get('room');
+  if(initial)roomInput.value=initial.toUpperCase();
+  window.addEventListener('pagehide',()=>stopAll(false));
+})();
+</script>
+</body>
+</html>
