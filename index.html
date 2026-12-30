@@ -58,7 +58,7 @@ button:disabled{opacity:.45;cursor:not-allowed}.arm{background:#55d6be;color:#07
   function send(message){for(const c of links){if(c.open){try{c.send(message)}catch{}}}}
   function stopLocal(){
     alarmOn=false; clearTimeout(alarmTimer); alarmTimer=null;
-    if(audio){try{audio.osc.stop()}catch{} try{audio.ctx.close()}catch{} audio=null}
+    if(audio){try{const t=audio.ctx.currentTime;audio.gain.gain.cancelScheduledValues(t);audio.gain.gain.setTargetAtTime(0,t,0.015)}catch{}}
     $('meter').style.width='0%';
     status('Alarm stopped.');
   }
