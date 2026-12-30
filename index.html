@@ -76,7 +76,7 @@ button:disabled{opacity:.45;cursor:not-allowed}.arm{background:#55d6be;color:#07
 <p>Connect your devices using the same room code. Arm each device with a tap, then start or stop the alarm from any connected device.</p>
 
 <label for="room">Party code</label>
-<input id="room" maxlength="24" value="WAKEUP99" autocomplete="off" spellcheck="false">
+<input id="room" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Create or enter a party code">
 <div class="invite-actions">
   <button id="newCode" type="button">New party code</button>
   <button id="shareLink" type="button">Copy join link</button>
@@ -138,7 +138,7 @@ button:disabled{opacity:.45;cursor:not-allowed}.arm{background:#55d6be;color:#07
     status('New party code created. Share its join link with your group.');
   });
   $('shareLink').addEventListener('click',async()=>{
-    const code=cleanRoom(),url=new URL(location.href);url.searchParams.set('room',code);
+    const code=cleanRoom(); if(!code){status('Create a party code first, then copy the join link.');return;} const url=new URL(location.href);url.searchParams.set('room',code);
     const link=url.toString();
     try{
       if(navigator.share){await navigator.share({title:'Join my WAKE TF UP alarm',text:'Open this link, then tap Yes and Arm to join the alarm party.',url:link});}
@@ -146,7 +146,7 @@ button:disabled{opacity:.45;cursor:not-allowed}.arm{background:#55d6be;color:#07
       else {prompt('Copy this party join link:',link);}
     }catch(e){if(e.name!=='AbortError')status('Could not share the link.');}
   });
-  const cleanRoom = () => (roomInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,24)||'WAKEUP99');
+  const makeCode = () => { const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code=''; for(let i=0;i<6;i++) code+=chars[Math.floor(Math.random()*chars.length)]; return code; };\n  const cleanRoom = () => roomInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,24);
   const roomId = code => 'wake-tf-up-'+code.toLowerCase();
   function status(msg){$('message').textContent=msg}
   function update(){
@@ -227,7 +227,7 @@ button:disabled{opacity:.45;cursor:not-allowed}.arm{background:#55d6be;color:#07
     p.on('disconnected',()=>status('Signaling connection lost. Reconnect to control the room.'));
   }
   async function armDevice(){
-    const code=cleanRoom();roomInput.value=code;
+    const code=cleanRoom(); if(!code){status('Enter a party code or tap New party code first. Devices never join just because they share Wi-Fi.');return;} roomInput.value=code;
     const AudioContext=window.AudioContext||window.webkitAudioContext;
     if(!AudioContext){status('Web Audio is not supported in this browser.');return}
     try{
