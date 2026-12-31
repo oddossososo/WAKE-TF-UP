@@ -1,7 +1,7 @@
 {
-  "name": "WAKE TF UP",
-  "short_name": "Wake TF Up",
-  "description": "Opt-in synced room alarm",
+  "name": "Guess It!",
+  "short_name": "Guess It!",
+  "description": "Multiplayer drawing and guessing game",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
