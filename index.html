@@ -42,6 +42,44 @@ async function completeRankedMatch(){if(!activeMatchId||matchFinalized)return;ma
 function create(){name=$('name').value.trim()||'Player';room=Math.random().toString(36).slice(2,8).toUpperCase();myId='host-'+room;isHost=true;peer=new Peer('guessit-'+room.toLowerCase(),PEER_OPTIONS);peer.on('open',()=>{players=[{id:myId,name}];scores[myId]=0;show();paint();sys('Room created! Share code '+room+'.')});peer.on('connection',c=>{connections.push(c);c.on('data',d=>hostMsg(c,d));c.on('close',()=>{connections=connections.filter(x=>x!==c);const disconnectedId=c.playerId||c.peer;players=players.filter(p=>p.id!==disconnectedId);delete scores[disconnectedId];broadcast({type:'players',players,scores});paint();if(phase==='guess'&&solved.length>=guessers().length)finish('Everyone still here has guessed!')})});peer.on('error',e=>$('lobbyStatus').textContent='Connection issue ('+e.type+'). Try a new room.')}
 function join(){name=$('name').value.trim()||'Player';room=$('roomInput').value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(room)){$('lobbyStatus').textContent='Enter a valid 6-character code.';return}peer=new Peer(undefined,PEER_OPTIONS);let tries=0,connecting=false,connected=false;const attempt=()=>{if(connected||connecting||tries>=12)return;tries++;connecting=true;hostConn=peer.connect('guessit-'+room.toLowerCase(),{reliable:true});hostConn.on('open',()=>{connecting=false;connected=true;send(hostConn,{type:'join',name,playerId})});hostConn.on('data',d=>{if(d.type==='welcome')connected=true;clientMsg(d)});hostConn.on('error',()=>{connecting=false});hostConn.on('close',()=>{if(!connected)connecting=false})};peer.on('open',()=>{attempt();const retry=setInterval(()=>{if(connected){clearInterval(retry);return}attempt();if(tries>=12){clearInterval(retry);$('lobbyStatus').textContent='Could not connect after several attempts. Check the room code and try again.'}},1500)});peer.on('error',e=>{if(e.type==='peer-unavailable'){connecting=false;attempt()}else $('lobbyStatus').textContent='Could not join ('+e.type+'). Check the code.'})}
 $('chatForm').onsubmit=e=>{e.preventDefault();const v=$('chatInput').value.trim();if(!v)return;$('chatInput').value='';if(phase==='guess'&&current()?.id!==myId){if(isHost)guess(myId,v);else send(hostConn,{type:'guess',text:v})}else if(isHost)broadcast({type:'chat',name,text:v});else send(hostConn,{type:'chat',text:v})};$('create').onclick=create;$('join').onclick=join;$('quickMatch').onclick=startQueue;$('cancelQueue').onclick=cancelQueue;loadRank();$('copy').onclick=()=>navigator.clipboard?.writeText(room).then(()=>sys('Room code copied!')).catch(()=>sys('Room code: '+room));$('leave').onclick=()=>{if(tick)clearInterval(tick);peer?.destroy();location.reload()};
+const av=document.createElement('select');av.id='avatarChoice';av.innerHTML='<option>🦊</option><option>🐸</option><option>🐼</option><option>🐙</option><option>🦄</option><option>🐲</option><option>🐧</option><option>🤖</option>';av.style.cssText='margin:8px;padding:10px;border-radius:10px;background:#121a30;color:white';
+$('name').insertAdjacentElement('afterend',av);
+const feature=document.createElement('div');feature.className='featurebox';feature.innerHTML='<h3>🌞 Daily challenge</h3><p id="dailyText"></p><h3>🏅 Achievements</h3><p id="achievements"></p>';
+$('lobby').append(feature);
+const dailyList=['cat','rocket','pizza','butterfly','castle','dinosaur','rainbow'];const daily=dailyList[Math.floor(Date.now()/86400000)%dailyList.length];
+$('dailyText').textContent='Guess or draw '+daily+' today to earn the Daily Solver badge.';
+function achievements(){let a=[];try{a=JSON.parse(localStorage.getItem('guessit-achievements')||'[]')}catch{}$('achievements').textContent=a.length?a.join(' · '):'No achievements yet.'}
+function award(a){let v=[];try{v=JSON.parse(localStorage.getItem('guessit-achievements')||'[]')}catch{}if(!v.includes(a)){v.push(a);localStorage.setItem('guessit-achievements',JSON.stringify(v));achievements();sys('🏅 Achievement unlocked: '+a)}}
+achievements();
+const oldCreate=create,oldJoin=join;
+$('create').onclick=()=>{$('name').value=av.value+' '+$('name').value.trim();oldCreate()};
+$('join').onclick=()=>{$('name').value=av.value+' '+$('name').value.trim();oldJoin()};
+const draw=document.createElement('section');draw.id='drawingTools';draw.className='hidden';draw.innerHTML='<h3>✏️ Drawing tools</h3><div class="row"><input id="ink" type="color" value="#222222"><input id="brush" type="range" min="2" max="24" value="6"><button id="clearInk" class="alt">Clear</button><button id="undoInk" class="alt">Undo</button></div><canvas id="sketch" width="900" height="320" style="width:100%;height:260px;background:white;border-radius:14px;touch-action:none"></canvas>';
+$('picture').insertAdjacentElement('afterend',draw);
+const cv=$('sketch'),cx=cv.getContext('2d');let inkDown=false,paths=[],path=null;
+function redrawInk(){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='white';cx.fillRect(0,0,cv.width,cv.height);paths.forEach(p=>{cx.strokeStyle=p.c;cx.lineWidth=p.w;cx.lineCap='round';cx.beginPath();p.pts.forEach((q,i)=>i?cx.lineTo(q.x,q.y):cx.moveTo(q.x,q.y));cx.stroke()})}
+function sendInk(){let data=cv.toDataURL('image/jpeg',.5);if(isHost){pictureUrl=data;broadcast(state())}else send(hostConn,{type:'draw',data})}
+cv.onpointerdown=e=>{if(current()?.id!==myId||phase!=='guess')return;inkDown=true;let r=cv.getBoundingClientRect();path={c:$('ink').value,w:+$('brush').value,pts:[{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}]};paths.push(path);cv.setPointerCapture(e.pointerId);redrawInk()};
+cv.onpointermove=e=>{if(!inkDown)return;let r=cv.getBoundingClientRect();path.pts.push({x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height});redrawInk()};
+cv.onpointerup=()=>{if(inkDown){inkDown=false;path=null;sendInk()}};
+$('clearInk').onclick=()=>{paths=[];redrawInk();sendInk()};$('undoInk').onclick=()=>{paths.pop();redrawInk();sendInk()};redrawInk();
+const oldHost=hostMsg;
+hostMsg=function(c,d){if(d?.type==='draw'&&phase==='guess'&&current()?.id===c.playerId){pictureUrl=String(d.data||'').slice(0,450000);broadcast(state());return}return oldHost(c,d)};
+const oldPaint=paint;
+paint=function(){oldPaint();$('drawingTools').classList.toggle('hidden',!(phase==='guess'&&current()?.id===myId))};
+const oldComplete=completeRankedMatch;
+completeRankedMatch=function(){award('🏆 Ranked competitor');if(Object.values(scores).some(x=>x>=480))award('⭐ Big scorer');return oldComplete()};
+const oldFinish=finish;
+finish=function(reason){if(word===daily)award('🌞 Daily Solver');return oldFinish(reason)};
+const rem=document.createElement('button');rem.id='rematchButton';rem.className='alt hidden';rem.textContent='🔁 Rematch';$('leave').insertAdjacentElement('beforebegin',rem);
+rem.onclick=()=>{if(isHost){scores={};players.forEach(p=>scores[p.id]=0);cycle=1;drawerIndex=0;phase='lobby';beginTurn();sys('Rematch started!')}else send(hostConn,{type:'rematch'})};
+const priorHost=hostMsg;
+hostMsg=function(c,d){if(d?.type==='rematch'&&isHost){scores={};players.forEach(p=>scores[p.id]=0);cycle=1;drawerIndex=0;phase='lobby';beginTurn();broadcast({type:'rematchStarted'});return}return priorHost(c,d)};
+const priorClient=clientMsg;
+clientMsg=function(d){if(d?.type==='matchFinished'){award('🎮 First match');rem.classList.remove('hidden')}if(d?.type==='rematchStarted')rem.classList.add('hidden');return priorClient(d)};
+const paintBefore=paint;
+paint=function(){paintBefore();rem.classList.toggle('hidden',phase!=='result')};
+
 })();
 </script><script>
 (()=>{const build=document.querySelector('meta[name="guessit-build"]')?.content;if(!build)return;let checking=false;async function check(){if(checking||document.visibilityState==="hidden")return;checking=true;try{const url=new URL(location.href);url.searchParams.set("__guessit_check",Date.now());const response=await fetch(url.href,{cache:"no-store",headers:{"Cache-Control":"no-cache"}});if(!response.ok)return;const html=await response.text();const marker='name="guessit-build" content="';const start=html.indexOf(marker);const latest=start<0?null:html.slice(start+marker.length).split('"')[0];if(latest&&latest!==build){const fresh=new URL(location.href);fresh.searchParams.set("__guessit_version",match[1]);fresh.searchParams.delete("__guessit_check");location.replace(fresh.href)}}catch(e){}finally{checking=false}}setTimeout(check,5000);setInterval(check,15000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")check()})})();
