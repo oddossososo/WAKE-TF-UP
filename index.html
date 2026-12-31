@@ -3,256 +3,106 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10131d">
+<meta name="theme-color" content="#111827">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Wake TF Up — synced alarm</title>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<title>Guess It! — Number Guessing Game</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#10131d;color:#f7f8fc}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px}
-main{width:min(100%,520px);background:#1a2030;border:1px solid #30394f;border-radius:22px;padding:26px;box-shadow:0 18px 60px #0008}
-h1{margin:0 0 8px;font-size:clamp(25px,6vw,34px)}p{color:#b9c3d8;line-height:1.5}
-label{display:block;margin:18px 0 7px;color:#cbd4e7;font-size:13px;font-weight:700}
-input{width:100%;padding:13px;border:1px solid #414d68;border-radius:11px;background:#0f1420;color:white;font-size:16px}
-button{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;font-weight:800;cursor:pointer;margin-top:11px}
-button:disabled{opacity:.45;cursor:not-allowed}.arm{background:#55d6be;color:#071713}.start{background:#ffb938;color:#201300}.stop{background:#ff5267;color:#26060b}
-.status{margin-top:18px;padding:13px;background:#111725;border-radius:12px;color:#cbd4e7;font-size:14px}
-.small{font-size:12px;color:#95a2bc}.meter{height:8px;background:#30394f;border-radius:9px;overflow:hidden;margin-top:9px}.meter>i{display:block;height:100%;width:0;background:#55d6be}
-.row{display:flex;justify-content:space-between;gap:12px}.row span:last-child{font-variant-numeric:tabular-nums}
-
-.popup-backdrop{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:#050812cc;backdrop-filter:blur(7px)}
-.popup{width:min(100%,390px);padding:25px;border:1px solid #46516b;border-radius:20px;background:#1a2030;box-shadow:0 22px 70px #000b;text-align:center}
-.popup h2{margin:0 0 8px;font-size:25px}.popup p{margin:0 0 15px}
-.popup .yes{background:#55d6be;color:#071713}.popup .no{background:#30394f;color:#f7f8fc}
-.popup[hidden],.popup-backdrop[hidden]{display:none}
-
-.wake-screen{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:22px;background:#080b14eF;overflow:hidden}
-.wake-screen[hidden]{display:none}
-.wake-card{position:relative;z-index:2;width:min(100%,440px);padding:30px 24px;border:2px solid #ffb938;border-radius:22px;background:#171d2b;text-align:center;box-shadow:0 0 35px #ffb93866}
-.wake-card h2{font-size:clamp(34px,9vw,58px);line-height:1.05;margin:0 0 12px;color:#ffcf68;animation:wakePulse .85s ease-in-out infinite}
-.wake-card p{margin:0;color:#f7f8fc;font-size:18px}
-.wake-card button{margin-top:18px;background:#30394f;color:#fff}
-.trail-window{position:absolute;z-index:1;width:min(270px,65vw);padding:13px 16px;border:1px solid #64708b;border-radius:13px;background:#242d40;color:#fff;text-align:center;font-weight:800;box-shadow:0 10px 30px #0009;animation:trailFloat 1.35s ease-in-out infinite alternate}
-.trail-window small{display:block;color:#ffcf68;font-size:10px;letter-spacing:1px;margin-bottom:4px}
-.trail-1{transform:translate(-28vw,-30vh) rotate(-9deg);animation-delay:-.2s}
-.trail-2{transform:translate(28vw,-24vh) rotate(8deg);animation-delay:-.6s}
-.trail-3{transform:translate(-30vw,25vh) rotate(7deg);animation-delay:-1s}
-.trail-4{transform:translate(30vw,29vh) rotate(-8deg);animation-delay:-1.4s}
-.trail-5{transform:translate(0,39vh) rotate(2deg);animation-delay:-1.8s}
-@keyframes wakePulse{0%,100%{opacity:1;text-shadow:0 0 12px #ffb93866}50%{opacity:.78;text-shadow:0 0 24px #ffb938}}
-@keyframes trailFloat{0%{filter:brightness(.8);scale:.92}100%{filter:brightness(1.3);scale:1.06}}
-@media(prefers-reduced-motion:reduce){.wake-card h2,.trail-window{animation:none}}
-.invite-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.invite-actions button{font-size:14px;padding:11px;margin-top:10px;background:#30394f;color:#f7f8fc}
-
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0d1220;color:#f7f8fc}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top,#25365a 0,#111827 52%,#090d16 100%)}
+main{width:min(100%,560px);padding:clamp(20px,5vw,34px);border:1px solid #35435f;border-radius:25px;background:#171f30;box-shadow:0 24px 80px #0008}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:clamp(28px,7vw,40px);margin:0} .tag{font-size:12px;font-weight:800;color:#071713;background:#55d6be;padding:7px 10px;border-radius:99px}
+p{color:#b9c5da;line-height:1.5}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:20px 0}
+.stat{background:#101725;border:1px solid #303d56;border-radius:13px;padding:12px;text-align:center}.stat strong{display:block;font-size:23px}.stat span{font-size:11px;color:#aebbd2;text-transform:uppercase;letter-spacing:.7px}
+label{display:block;margin:18px 0 7px;font-weight:700;font-size:13px;color:#cbd6e8}
+select,input{width:100%;padding:14px;border-radius:12px;border:1px solid #465571;background:#0e1522;color:#fff;font-size:17px}
+.guessrow{display:grid;grid-template-columns:1fr auto;gap:9px;margin-top:12px}
+button{border:0;border-radius:12px;padding:13px 17px;font-size:15px;font-weight:800;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #55d6be;outline-offset:3px}
+.primary{background:#55d6be;color:#071713}.secondary{background:#303d56;color:#fff}.primary:disabled{opacity:.45;cursor:not-allowed}
+#feedback{min-height:72px;margin:17px 0 0;padding:15px;border-radius:13px;background:#101725;border:1px solid #303d56;color:#eaf0fa;display:flex;align-items:center;font-weight:700}
+#feedback.good{border-color:#55d6be;color:#8ef1dc}#feedback.warn{border-color:#ffbf5b;color:#ffcf80}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+#history{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.chip{background:#29354b;color:#cbd6e8;padding:6px 10px;border-radius:99px;font-size:12px}
+footer{margin-top:22px;color:#8291ad;font-size:12px;text-align:center}
+@media(max-width:420px){.guessrow{grid-template-columns:1fr}.guessrow button{width:100%}.stats{gap:6px}.stat{padding:10px 5px}}
 </style>
 </head>
 <body>
-<div class="popup-backdrop" id="alarmPopup" role="dialog" aria-modal="true" aria-labelledby="popupTitle">
-  <div class="popup">
-    <h2 id="popupTitle">Do you want an alarm?</h2>
-    <p>Choose whether to set up your synced alarm.</p>
-    <button class="yes" id="popupYes">Yes, set up an alarm</button>
-    <button class="no" id="popupNo">No, not now</button>
-  </div>
-</div>
-<div class="wake-screen" id="wakeScreen" hidden aria-live="assertive">
-  <div class="trail-window trail-1"><small>WINDOW 1 / 5</small><span>WAKE UP!</span></div>
-  <div class="trail-window trail-2"><small>WINDOW 2 / 5</small><span>TIME TO GET UP!</span></div>
-  <div class="trail-window trail-3"><small>WINDOW 3 / 5</small><span>GOOD MORNING!</span></div>
-  <div class="trail-window trail-4"><small>WINDOW 4 / 5</small><span>RISE AND SHINE!</span></div>
-  <div class="trail-window trail-5"><small>WINDOW 5 / 5</small><span>YOU'VE GOT THIS!</span></div>
-  <section class="wake-card">
-    <h2 id="wakeHeadline">WAKE UP!</h2>
-    <p id="wakeSub">Your party alarm is ringing.</p>
-    <button id="dismissWake" type="button">Hide wake-up screen</button>
-  </section>
-</div>
 <main>
-<h1>⏰ Wake TF Up</h1>
-<p>Connect your devices using the same room code. Arm each device with a tap, then start or stop the alarm from any connected device.</p>
-
-<label for="room">Party code</label>
-<input id="room" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Create or enter a party code">
-<div class="invite-actions">
-  <button id="newCode" type="button">New party code</button>
-  <button id="shareLink" type="button">Copy join link</button>
+<header><h1>🎯 Guess It!</h1><span class="tag">NUMBER GAME</span></header>
+<p>I'm thinking of a number. Make a guess, use the hints, and try to get it in as few attempts as possible.</p>
+<section class="stats" aria-label="Game statistics">
+<div class="stat"><strong id="attempts">0</strong><span>Guesses</span></div>
+<div class="stat"><strong id="best">—</strong><span>Best score</span></div>
+<div class="stat"><strong id="streak">0</strong><span>Win streak</span></div>
+</section>
+<label for="difficulty">Difficulty</label>
+<select id="difficulty">
+<option value="10">Easy · 1–10</option>
+<option value="50" selected>Medium · 1–50</option>
+<option value="100">Hard · 1–100</option>
+<option value="500">Expert · 1–500</option>
+</select>
+<label for="guess">Your guess</label>
+<div class="guessrow">
+<input id="guess" type="number" inputmode="numeric" min="1" max="50" placeholder="Enter a number" autocomplete="off">
+<button class="primary" id="submit">GUESS</button>
 </div>
-
-<label for="volume">Alarm volume (capped for hearing safety)</label>
-<input id="volume" type="range" min="0.05" max="0.4" step="0.01" value="0.28">
-<div class="row small"><span>Comfortable</span><span id="volout">28%</span></div>
-<button class="arm" id="arm">1. Arm this device / connect</button>
-<button id="install" hidden>Install WAKE TF UP</button>
-<button id="notify">Enable notifications</button>
-<button class="start" id="start" disabled>2. Start alarm on all devices</button>
-<button class="stop" id="stop" disabled>Stop alarm on all devices</button>
-<div class="status">
-  <div class="row"><span>Connection</span><strong id="connection">Not connected</strong></div>
-  <div class="row"><span>Role</span><strong id="role">—</strong></div>
-  <div class="row"><span>Other devices</span><strong id="peers">0</strong></div>
-  <div class="meter"><i id="meter"></i></div>
-  <p id="message" aria-live="polite">Tap Arm on each device. Keep this page open and the device awake.</p>
+<div id="feedback" role="status" aria-live="polite">👀 Pick a number and make your first guess!</div>
+<div class="actions">
+<button class="secondary" id="hint">💡 Give me a hint</button>
+<button class="secondary" id="new">↻ New game</button>
 </div>
-<p class="small">Browsers may suspend audio when a tab is backgrounded, a device locks, or power-saving mode activates. Keep devices awake for best reliability. This page cannot override device volume or silent-mode settings.</p>
+<label>Previous guesses</label>
+<div id="history"><span class="chip">No guesses yet</span></div>
+<footer>Each round uses a fresh random number. Have fun!</footer>
 </main>
 <script>
-(() => {
-  const $ = id => document.getElementById(id);
-  const roomInput=$('room'), armBtn=$('arm'), startBtn=$('start'), stopBtn=$('stop');
-  const popup=$('alarmPopup');
-  let deferredInstall=null;
-  const installBtn=$('install'), notifyBtn=$('notify');
-  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;installBtn.hidden=false});
-  installBtn.addEventListener('click',async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;installBtn.hidden=true});
-  notifyBtn.addEventListener('click',async()=>{
-    if(!('Notification' in window)){status('Notifications are not supported in this browser.');return}
-    const permission=await Notification.requestPermission();
-    status(permission==='granted'?'Notifications enabled. Browser settings control their sound.': 'Notifications were not enabled.');
-    notifyBtn.textContent=permission==='granted'?'Notifications enabled':'Enable notifications';
-  });
-  if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
-
-  $('popupNo').addEventListener('click',()=>{popup.hidden=true;status('No alarm selected. You can set one up whenever you are ready.')});
-  let peer=null, host=false, links=new Set(), audio=null, alarmTimer=null, alarmOn=false, wakeMessageTimer=null;
-  const wakeLines=['WAKE UP!','TIME TO GET UP!','GOOD MORNING!','RISE AND SHINE!','LET’S START THE DAY!'];
-  function showWakeScreen(){
-    $('wakeScreen').hidden=false;
-    let i=0;
-    $('wakeHeadline').textContent=wakeLines[0];
-    clearInterval(wakeMessageTimer);
-    wakeMessageTimer=setInterval(()=>{i=(i+1)%wakeLines.length;$('wakeHeadline').textContent=wakeLines[i]},2200);
-  }
-  function hideWakeScreen(){
-    $('wakeScreen').hidden=true;
-    clearInterval(wakeMessageTimer);wakeMessageTimer=null;
-  }
-  $('dismissWake').addEventListener('click',hideWakeScreen);
-  $('newCode').addEventListener('click',()=>{
-    const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let code='';for(let i=0;i<6;i++)code+=chars[Math.floor(Math.random()*chars.length)];
-    roomInput.value=code;
-    status('New party code created. Share its join link with your group.');
-  });
-  $('shareLink').addEventListener('click',async()=>{
-    const code=cleanRoom(); if(!code){status('Create a party code first, then copy the join link.');return;} const url=new URL(location.href);url.searchParams.set('room',code);
-    const link=url.toString();
-    try{
-      if(navigator.share){await navigator.share({title:'Join my WAKE TF UP alarm',text:'Open this link, then tap Yes and Arm to join the alarm party.',url:link});}
-      else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(link);status('Join link copied. Send it to the other devices.');}
-      else {prompt('Copy this party join link:',link);}
-    }catch(e){if(e.name!=='AbortError')status('Could not share the link.');}
-  });
-  const makeCode = () => { const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code=''; for(let i=0;i<6;i++) code+=chars[Math.floor(Math.random()*chars.length)]; return code; };\n  const cleanRoom = () => roomInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,24);
-  const roomId = code => 'wake-tf-up-'+code.toLowerCase();
-  function status(msg){$('message').textContent=msg}
-  function update(){
-    $('peers').textContent=links.size;
-    $('connection').textContent=peer?'Connected':'Not connected';
-    startBtn.disabled=!peer;
-    stopBtn.disabled=!peer&&!alarmOn;
-  }
-  function send(message){for(const c of links){if(c.open){try{c.send(message)}catch{}}}}
-  function stopLocal(){
-    alarmOn=false; clearTimeout(alarmTimer); alarmTimer=null;
-    if(audio){try{const t=audio.ctx.currentTime;audio.gain.gain.cancelScheduledValues(t);audio.gain.gain.setTargetAtTime(0,t,0.015)}catch{}}
-    $('meter').style.width='0%';
-    hideWakeScreen();
-    status('Alarm stopped.');
-  }
-  function stopAll(broadcast=true){if(broadcast)send({type:'STOP'});stopLocal();update()}
-  function startLocal(){
-    if(alarmOn)return;
-    if(!audio){status('Audio is unavailable. Tap Arm again to unlock audio.');return}
-    alarmOn=true;
-    showWakeScreen();
-    if('Notification' in window && Notification.permission==='granted' && document.visibilityState==='hidden'){
-      try{navigator.serviceWorker.ready.then(reg=>reg.showNotification('WAKE TF UP',{body:'Your room alarm has started.',tag:'wake-tf-up-alarm',renotify:true}))}catch{}
-    }
-    const ctx=audio.ctx, osc=audio.osc, gain=audio.gain;
-    const pulse=()=>{
-      if(!alarmOn||ctx.state==='closed')return;
-      const t=ctx.currentTime;
-      gain.gain.cancelScheduledValues(t);
-      gain.gain.setValueAtTime(0.015,t);
-      gain.gain.linearRampToValueAtTime(Number($('volume').value),t+0.025);
-      gain.gain.setValueAtTime(Number($('volume').value),t+0.22);
-      gain.gain.linearRampToValueAtTime(0.015,t+0.27);
-      $('meter').style.width='100%';
-      alarmTimer=setTimeout(()=>{if(alarmOn){$('meter').style.width='0%';pulse()}},650);
-    };
-    osc.frequency.setValueAtTime(880,ctx.currentTime);
-    pulse();status('Alarm running on this device.');
-  }
-  function onMessage(data){
-    if(!data||typeof data!=='object')return;
-    if(data.type==='START'){startLocal();if(host)send(data)}
-    if(data.type==='STOP'){stopAll(false);if(host)send(data)}
-  }
-  function attach(conn){
-    links.add(conn);update();
-    conn.on('data',onMessage);
-    conn.on('close',()=>{links.delete(conn);update()});
-    conn.on('error',()=>{links.delete(conn);update()});
-  }
-  function connect(code){
-    if(!window.Peer){status('PeerJS failed to load. Check your internet connection and reload.');return}
-    if(peer){try{peer.destroy()}catch{} peer=null;links.clear()}
-    const id=roomId(code);
-    status(new URLSearchParams(location.search).get('role')==='user'?'Joining as USER in room '+code+'…':'Checking whether this device is HOST or USER…');
-    const p=new Peer(id);
-    p.on('open',()=>{
-      peer=p;host=true;$('role').textContent='Host';
-      const invite=new URL(location.href);invite.searchParams.set('room',code);
-      status('You are the HOST. Share the USER link to let others join: '+invite.toString());
-      update();
-    });
-    p.on('connection',attach);
-    p.on('error',err=>{
-      if(err.type==='unavailable-id'){
-        const client=new Peer();
-        client.on('open',()=>{
-          peer=client;host=false;$('role').textContent='User';
-          const conn=client.connect(id,{reliable:true});
-          conn.on('open',()=>{attach(conn);status('You joined as a USER in room '+code+'. Ready.')});
-          conn.on('data',onMessage);
-          conn.on('close',()=>{links.delete(conn);update();status('Disconnected from host.')});
-        });
-        client.on('error',e=>status('Connection error: '+e.type));
-      }else status('Connection error: '+err.type+'. Try again in a moment.');
-    });
-    p.on('disconnected',()=>status('Signaling connection lost. Reconnect to control the room.'));
-  }
-  async function armDevice(){
-    const code=cleanRoom(); if(!code){status('Enter a party code or tap New party code first. Devices never join just because they share Wi-Fi.');return;} roomInput.value=code;
-    const AudioContext=window.AudioContext||window.webkitAudioContext;
-    if(!AudioContext){status('Web Audio is not supported in this browser.');return}
-    try{
-      if(audio)try{await audio.ctx.close()}catch{}
-      const ctx=new AudioContext();
-      await ctx.resume();
-      const osc=ctx.createOscillator(),gain=ctx.createGain();
-      osc.type='square';osc.frequency.value=880;gain.gain.value=0;
-      osc.connect(gain);gain.connect(ctx.destination);osc.start();
-      audio={ctx,osc,gain};
-      const url=new URL(location.href);url.searchParams.set('room',code);history.replaceState({},'',url);
-      $('role').textContent='Connecting…';connect(code);
-      status('You opted in and armed this device. The alarm can now play here when started.');
-    }catch(e){status('Could not unlock audio: '+e.message)}
-  }
-  armBtn.addEventListener('click',armDevice);
-  $('popupYes').addEventListener('click',()=>{popup.hidden=true;armDevice()});
-  startBtn.addEventListener('click',()=>{if(!peer)return;send({type:'START'});startLocal();update()});
-  stopBtn.addEventListener('click',()=>stopAll(true));
-  $('volume').addEventListener('input',()=>{$('volout').textContent=Math.round(Number($('volume').value)*100)+'%'});
-  const initial=new URLSearchParams(location.search).get('room');
-  if(initial)roomInput.value=initial.toUpperCase();
-  window.addEventListener('pagehide',()=>stopAll(false));
+(()=>{
+const $=id=>document.getElementById(id);
+let max=50,target=1,count=0,done=false,streak=0,best=Number(localStorage.getItem('guessItBest')||0),history=[];
+$('best').textContent=best||'—';
+$('streak').textContent=streak;
+function start(){
+ max=Number($('difficulty').value);target=Math.floor(Math.random()*max)+1;count=0;done=false;history=[];
+ $('attempts').textContent='0';$('guess').value='';$('guess').min='1';$('guess').max=String(max);$('guess').placeholder='1 to '+max;
+ $('guess').disabled=false;$('submit').disabled=false;$('history').innerHTML='<span class="chip">No guesses yet</span>';
+ setFeedback('👀 New round! Guess a number from 1 to '+max+'.');
+ $('guess').focus();
+}
+function setFeedback(message,kind=''){const el=$('feedback');el.textContent=message;el.className=kind}
+function submit(){
+ if(done)return;
+ const value=Number($('guess').value);
+ if(!$('guess').value||!Number.isInteger(value)||value<1||value>max){setFeedback('Enter a whole number from 1 to '+max+'.','warn');return}
+ if(history.includes(value)){setFeedback('You already tried '+value+'. Pick a different number!','warn');return}
+ count++;history.push(value);$('attempts').textContent=count;
+ $('history').innerHTML=history.map(n=>'<span class="chip">'+n+'</span>').join('');
+ if(value===target){
+  done=true;streak++;$('streak').textContent=streak;
+  if(!best||count<best){best=count;localStorage.setItem('guessItBest',String(best));$('best').textContent=best}
+  setFeedback('🎉 Correct! It was '+target+'. You got it in '+count+' '+(count===1?'guess':'guesses')+'!','good');
+  $('guess').disabled=true;$('submit').disabled=true;
+ }else{
+  const diff=Math.abs(value-target);
+  const distance=diff<=2?'Very close!':diff<=5?'Close!':'Not quite.';
+  setFeedback((value<target?'⬆️ Too low! ':'⬇️ Too high! ')+distance+' Try again.');
+  $('guess').select();
+ }
+}
+$('submit').addEventListener('click',submit);
+$('guess').addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
+$('new').addEventListener('click',start);
+$('difficulty').addEventListener('change',start);
+$('hint').addEventListener('click',()=>{
+ if(done)return;
+ const even=target%2===0?'even':'odd';
+ const half=target<=Math.floor(max/2)?'in the lower half':'in the upper half';
+ setFeedback('💡 Hint: The number is '+even+' and it is '+half+'.');
+});
+start();
 })();
 </script>
-<!-- Trigger a fresh GitHub Pages rebuild -->
 </body>
 </html>
