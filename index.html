@@ -45,21 +45,21 @@ $('chatForm').onsubmit=e=>{e.preventDefault();const v=$('chatInput').value.trim(
 const specBox=document.createElement('label');specBox.style.cssText='display:flex;gap:8px;align-items:center;margin:10px 0;color:#cbd5eb;font-size:13px';specBox.innerHTML='<input id="spectatorMode" type="checkbox"> Join as spectator (watch only)';$('lobby').append(specBox);
 const watchers=[];
 const oldState=state;state=function(){const s=oldState();s.spectators=watchers;return s};
-const oldHost=hostMsg;
+const oldHostSpectator=hostMsg;
 hostMsg=function(c,d){
  if(d?.type==='join'&&d.spectator){c.playerId=String(d.playerId||c.peer);c.spectator=true;watchers.push({id:c.playerId,name:String(d.name||'Spectator').slice(0,16)});c.send({type:'welcome',id:c.playerId,room,state:state(),spectator:true});broadcast({type:'watchers',watchers});sys((d.name||'Someone')+' joined as a spectator.');return}
  if(c.spectator&&(d?.type==='guess'||d?.type==='pick'))return;
  if(d?.type==='guess'||d?.type==='chat'){const now=Date.now();c.rate=c.rate||{};const key=d.type,limit=key==='guess'?500:1100;if(now-(c.rate[key]||0)<limit)return;c.rate[key]=now;if(key==='chat')d.text=String(d.text||'').slice(0,80)}
- return oldHost(c,d)
+ return oldHostSpectator(c,d)
 };
-const oldClient=clientMsg;
+const oldClientSpectator=clientMsg;
 clientMsg=function(d){
  if(d?.type==='welcome'&&d.spectator){myId=d.id;room=d.room;players=d.state.players;drawerIndex=d.state.drawerIndex;cycle=d.state.cycle;phase=d.state.phase;timeLeft=d.state.timeLeft;clue=d.state.clue;pictureUrl=d.state.pictureUrl||'';solved=d.state.solved;scores=d.state.scores;show();$('status').textContent='👀 Spectator mode — watching only.';paint();return}
  if(d?.type==='watchers'){watchers.splice(0,watchers.length,...(d.watchers||[]));paint();return}
- return oldClient(d)
+ return oldClientSpectator(d)
 };
-const oldPaint=paint;
-paint=function(){oldPaint();watchers.forEach(w=>{if(!$('players').querySelector('[data-watcher="'+w.id+'"]')){const el=document.createElement('div');el.className='player spectator';el.dataset.watcher=w.id;el.textContent='👀 '+w.name+' · watching';$('players').append(el)}});$('round').textContent='BEST OF 3 · ROUND '+cycle+' · TURN '+(drawerIndex+1)+'/'+players.length};
+const oldPaintSpectator=paint;
+paint=function(){oldPaintSpectator();watchers.forEach(w=>{if(!$('players').querySelector('[data-watcher="'+w.id+'"]')){const el=document.createElement('div');el.className='player spectator';el.dataset.watcher=w.id;el.textContent='👀 '+w.name+' · watching';$('players').append(el)}});$('round').textContent='BEST OF 3 · ROUND '+cycle+' · TURN '+(drawerIndex+1)+'/'+players.length};
 
 const av=document.createElement('select');av.id='avatarChoice';av.innerHTML='<option>🦊</option><option>🐸</option><option>🐼</option><option>🐙</option><option>🦄</option><option>🐲</option><option>🐧</option><option>🤖</option>';av.style.cssText='margin:8px;padding:10px;border-radius:10px;background:#121a30;color:white';
 $('name').insertAdjacentElement('afterend',av);
